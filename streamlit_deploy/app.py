@@ -16,14 +16,6 @@ existing gemini_client.py/grafana.py (which read os.environ) work
 unchanged.
 """
 import os
-import sys
-
-# Streamlit Community Cloud doesn't always add the running script's own
-# directory to sys.path when app.py lives in a subfolder (this is a known,
-# commonly-reported issue) -- add it explicitly so sibling imports below
-# (db, models, agents, grafana) resolve correctly.
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
 import streamlit as st
 from sqlmodel import Session, select
 
