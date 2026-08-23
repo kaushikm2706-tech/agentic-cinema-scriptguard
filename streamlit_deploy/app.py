@@ -32,6 +32,13 @@ _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _this_dir)  # needed so agents.py's own "from gemini_client import ..." resolves
 
 def _load_local_module(name, filename):
+    # Streamlit reruns this entire script on every interaction (button
+    # click, etc.) -- without this guard, re-executing models.py each time
+    # would try to redefine the same SQLModel table classes against the
+    # shared metadata registry, causing "Table already defined" errors
+    # after the first interaction. Only load each module once per process.
+    if name in sys.modules:
+        return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, os.path.join(_this_dir, filename))
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
