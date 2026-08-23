@@ -72,7 +72,14 @@ from sqlmodel import Session, select
 st.set_page_config(page_title="ScriptGuard -- AI Script Supervisor", page_icon="\U0001F3AC", layout="wide")
 
 # --- One-time setup -----------------------------------------------------
-init_db()
+# init_db() creates the SQLite tables. Streamlit reruns this whole script on
+# every interaction (button click, etc.) -- calling init_db() unguarded on
+# every rerun risks two reruns hitting SQLite's create_all at nearly the
+# same moment, which can throw "database is locked" (SQLite handles
+# concurrent writes poorly). Only run it once per server process.
+if "scriptguard_db_initialized" not in sys.modules:
+    init_db()
+    sys.modules["scriptguard_db_initialized"] = True
 
 DEMO_FACTS = [
     ("character", "Maya Chen is the lead detective; she never carries a gun, only a notebook."),
