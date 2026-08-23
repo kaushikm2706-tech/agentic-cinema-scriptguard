@@ -37,12 +37,18 @@ def _load_local_module(name, filename):
     # would try to redefine the same SQLModel table classes against the
     # shared metadata registry, causing "Table already defined" errors
     # after the first interaction. Only load each module once per process.
+    #
+    # IMPORTANT: register in sys.modules only AFTER exec_module succeeds.
+    # Registering before (then exec'ing) leaves a partially-populated,
+    # broken module cached under that name if exec_module raises partway
+    # through -- and this guard would then silently keep returning that
+    # broken module on every later rerun instead of surfacing the error.
     if name in sys.modules:
         return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, os.path.join(_this_dir, filename))
     module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
     spec.loader.exec_module(module)
+    sys.modules[name] = module
     return module
 
 _db_mod = _load_local_module("scriptguard_db", "db.py")
