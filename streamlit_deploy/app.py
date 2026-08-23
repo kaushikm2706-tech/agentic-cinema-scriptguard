@@ -16,13 +16,45 @@ existing gemini_client.py/grafana.py (which read os.environ) work
 unchanged.
 """
 import os
+import sys
+import importlib.util
+
+# Load sibling modules (db, models, agents, grafana) by their EXACT file
+# path rather than by name. This was necessary because "from grafana
+# import ..." was failing on Streamlit Cloud with ModuleNotFoundError even
+# though db/models/agents imported fine right above it in the same
+# folder -- there's a real (unrelated, near-abandoned) PyPI package
+# literally named "grafana", and something in that environment was
+# resolving the name to it instead of the local file. Loading by exact
+# path sidesteps name resolution entirely, so it can't collide with any
+# similarly-named installed package.
+_this_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _this_dir)  # needed so agents.py's own "from gemini_client import ..." resolves
+
+def _load_local_module(name, filename):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(_this_dir, filename))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+_db_mod = _load_local_module("scriptguard_db", "db.py")
+_models_mod = _load_local_module("scriptguard_models", "models.py")
+_agents_mod = _load_local_module("scriptguard_agents", "agents.py")
+_grafana_mod = _load_local_module("scriptguard_grafana", "grafana.py")
+
+init_db = _db_mod.init_db
+engine = _db_mod.engine
+Project = _models_mod.Project
+CanonFact = _models_mod.CanonFact
+Scene = _models_mod.Scene
+AgentCall = _models_mod.AgentCall
+run_pipeline = _agents_mod.run_pipeline
+push_metric = _grafana_mod.push_metric
+read_log = _grafana_mod.read_log
+
 import streamlit as st
 from sqlmodel import Session, select
-
-from db import init_db, engine
-from models import Project, CanonFact, Scene, AgentCall
-from agents import run_pipeline
-from grafana import push_metric, read_log
 
 st.set_page_config(page_title="ScriptGuard -- AI Script Supervisor", page_icon="\U0001F3AC", layout="wide")
 
